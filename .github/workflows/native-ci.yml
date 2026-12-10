@@ -1,0 +1,42 @@
+name: Native game CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project
+        run: godot --headless --editor --path . --import
+      - name: Validate GDScript
+        run: godot --headless --path . --script res://main.gd --check-only
+      - name: Launch game
+        run: godot --headless --path . --quit-after 300
+  android:
+    needs: smoke
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Android export
+        shell: bash
+        run: |
+          mkdir -p ~/.config/godot ~/.local/share/godot/export_templates build
+          if [ -d /root/.local/share/godot/export_templates ]; then
+            ls /root/.local/share/godot/export_templates
+          fi
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+          JDK="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK" "$JDK" > ~/.config/godot/editor_settings-4.4.tres
+      - name: Export debug APK
+        run: godot --headless --path . --export-debug Android build/petri.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petri-android-debug
+          path: build/petri.apk
+          if-no-files-found: error
