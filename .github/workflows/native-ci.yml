@@ -37,9 +37,12 @@ jobs:
           cp "$HOME/.android-debug.keystore" "$HOME/.android/debug.keystore"
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
           JDK="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
-          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK" "$JDK" > ~/.config/godot/editor_settings-4.4.tres
+          sdkmanager --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$SDK/build-tools/35.0.0/apksigner"
+          test -x "$JDK/bin/java" || JDK="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$SDK" "$JDK" "$HOME/.android/debug.keystore" > ~/.config/godot/editor_settings-4.4.tres
       - name: Export debug APK
-        run: godot --headless --path . --export-debug Android build/petri.apk
+        run: godot --headless --path . --verbose --export-debug Android build/petri.apk
       - uses: actions/upload-artifact@v4
         with:
           name: petri-android-debug
