@@ -27,9 +27,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p ~/.config/godot ~/.local/share/godot/export_templates build
-          if [ -d /root/.local/share/godot/export_templates ]; then
-            ls /root/.local/share/godot/export_templates
-          fi
+          DEST="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$DEST"
+          cp /root/.local/share/godot/export_templates/4.4.1.stable/android_*.apk "$DEST/"
+          test -s "$DEST/android_debug.apk"
+          test -s "$DEST/android_release.apk"
+          keytool -genkeypair -keystore "$HOME/.android-debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$HOME/.android"
+          cp "$HOME/.android-debug.keystore" "$HOME/.android/debug.keystore"
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
           JDK="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
           printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK" "$JDK" > ~/.config/godot/editor_settings-4.4.tres
