@@ -1,0 +1,36 @@
+name: Appetize preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/appetize-preview.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: petri-android-debug
+          run-id: 48621056903
+          github-token: ${{ github.token }}
+          path: build
+      - name: Upload verified APK
+        env:
+          APPETIZE_API: ${{ secrets.APPETIZE_API }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$APPETIZE_API" || { echo "::error::APPETIZE_API secret missing"; exit 1; }
+          test -s build/petri.apk
+          status=$(curl --silent --show-error --max-time 240 --output response.json --write-out '%{http_code}' -H "X-API-KEY: $APPETIZE_API" -F "file=@build/petri.apk" -F "platform=android" https://api.appetize.io/v1/apps)
+          case "$status" in
+            2*) ;;
+            *) echo "::error::Appetize upload returned HTTP $status"; exit 1;;
+          esac
+          key=$(jq -er '.publicKey | select(type == "string" and test("^[A-Za-z0-9_-]+$"))' response.json)
+          echo "Preview: https://appetize.io/app/$key" >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview: https://appetize.io/app/$key"
