@@ -10,6 +10,8 @@ var next_id := 1
 var controlled := 0
 var best_generation := 0
 var extinct := false
+var debug_touch_origin := Vector2.ZERO
+var debug_touch_pending := false
 var records: Array = []
 var palette := [Color("ff315d"),Color("465bff"),Color("e8a92e"),Color("a13fe0")]
 var bounds := Rect2(18,110,444,600)
@@ -48,6 +50,11 @@ func _input(event:InputEvent) -> void:
 				start_world()
 			else:
 				target=event.position.clamp(bounds.position,bounds.end)
+				if OS.is_debug_build() and event is InputEventScreenTouch:
+					for c in cells:
+						if c.id==controlled:
+							debug_touch_origin=c.p
+							debug_touch_pending=true
 	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
 		if event is InputEventScreenDrag or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			target=event.position.clamp(bounds.position,bounds.end)
@@ -82,6 +89,9 @@ func _process(delta:float) -> void:
 			p+=dir*42.0*c.speed*dt
 		p=p.clamp(bounds.position,bounds.end)
 		c.p=p
+		if debug_touch_pending and c.id==controlled and p.distance_to(debug_touch_origin)>8.0:
+			debug_touch_pending=false
+			print("PETRI_TOUCH_MOVED")
 		c.energy-=dt*(1.0+0.6*c.speed+scarcity*0.5)/c.eff
 		for j in range(food.size()-1,-1,-1):
 			if p.distance_to(food[j])<12:
