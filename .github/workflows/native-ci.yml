@@ -104,6 +104,7 @@ jobs:
             adb shell pidof com.petri.livinglineage
             grep -E 'mResumedActivity|topResumedActivity' diagnostics/touch-activities.txt | grep -q com.petri.livinglineage
             test -s diagnostics/touch-after.png
+            grep -q 'PETRI_TOUCH_MOVED' diagnostics/touch-logcat.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
