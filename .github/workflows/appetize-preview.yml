@@ -15,7 +15,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: petri-android-debug
-          run-id: 49341106105
+          run-id: 49414624964
           github-token: ${{ github.token }}
           path: build
       - name: Upload verified APK
